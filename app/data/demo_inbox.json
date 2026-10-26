@@ -1,0 +1,72 @@
+[
+  {
+    "from_name": "Carlos Mendes",
+    "from_email": "carlos.mendes@exemplo.com.br",
+    "subject": "Erro ao acessar o sistema",
+    "body": "Bom dia,\n\nDesde ontem não consigo acessar o sistema. Ao fazer login aparece a mensagem de erro 500. Já tentei outro navegador.\n\nPodem me ajudar com urgência?\n\nCarlos",
+    "minutes_ago": 4
+  },
+  {
+    "from_name": "Mariana Souza",
+    "from_email": "mariana.souza@exemplo.com.br",
+    "subject": "Boas festas!",
+    "body": "Olá, pessoal!\n\nPassando para desejar um Feliz Natal e um próspero Ano Novo a toda a equipe.\n\nAbraços,\nMariana",
+    "minutes_ago": 22
+  },
+  {
+    "from_name": "Ana Paula Lima",
+    "from_email": "financeiro@cliente-exemplo.com.br",
+    "subject": "Cobrança duplicada na fatura de outubro",
+    "body": "Prezados,\n\nA fatura de outubro veio com uma cobrança duplicada referente ao pedido 4521. Solicito a verificação e o estorno do valor.\n\nObrigada,\nAna Paula",
+    "minutes_ago": 47
+  },
+  {
+    "from_name": "Roberto Alves",
+    "from_email": "roberto.alves@exemplo.com.br",
+    "subject": "Obrigado por tudo",
+    "body": "Oi, equipe!\n\nMuito obrigado pelo carinho na minha festa de despedida. Foi um prazer trabalhar com vocês.\n\nUm abraço,\nRoberto",
+    "minutes_ago": 95
+  },
+  {
+    "from_name": "Juliana Costa",
+    "from_email": "juliana.costa@exemplo.com.br",
+    "subject": "Andamento do chamado 3345",
+    "body": "Olá,\n\nGostaria de saber o status do chamado 3345, aberto na semana passada. Qual é a previsão para a solução?\n\nAguardo retorno.",
+    "minutes_ago": 130
+  },
+  {
+    "from_name": "Fernando Rocha",
+    "from_email": "fernando.rocha@exemplo.com.br",
+    "subject": "Reunião sobre o novo projeto",
+    "body": "Pessoal,\n\nPodemos agendar uma reunião na próxima semana para discutir os requisitos e o cronograma do novo projeto?\n\nFernando",
+    "minutes_ago": 240
+  },
+  {
+    "from_name": "Equipe de RH",
+    "from_email": "rh@exemplo.com.br",
+    "subject": "Aniversariantes do mês 🎂",
+    "body": "Olá a todos!\n\nHoje tem bolo na copa às 16h para comemorar os aniversariantes do mês. Parabéns a todos!\n\nEquipe de RH",
+    "minutes_ago": 300
+  },
+  {
+    "from_name": "Patrícia Nunes",
+    "from_email": "patricia.nunes@exemplo.com.br",
+    "subject": "Contrato para revisão",
+    "body": "Boa tarde,\n\nSegue em anexo a proposta e o contrato revisados. Precisamos da aprovação até sexta-feira.\n\nAtenciosamente,\nPatrícia",
+    "minutes_ago": 410
+  },
+  {
+    "from_name": "Lucas Martins",
+    "from_email": "lucas.martins@exemplo.com.br",
+    "subject": "Parabéns pela promoção!",
+    "body": "Oi, Mateus!\n\nFiquei sabendo da sua promoção. Parabéns, muito merecido!\n\nAbraço,\nLucas",
+    "minutes_ago": 720
+  },
+  {
+    "from_name": "Suporte TI",
+    "from_email": "ti@exemplo.com.br",
+    "subject": "Solicitação de acesso à VPN",
+    "body": "Olá,\n\nSolicito a liberação do acesso à VPN para o novo colaborador que começa na segunda-feira.\n\nObrigado,\nSuporte TI",
+    "minutes_ago": 1500
+  }
+]

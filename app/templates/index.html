@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Classificação de emails em Produtivo ou Improdutivo com Processamento de Linguagem Natural e sugestão automática de resposta.">
+    <title>Classificador Inteligente de Emails</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📧</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        // Aplica o tema antes de renderizar para evitar "piscar"
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+            } catch (e) { /* armazenamento indisponível */ }
+        })();
+    </script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-md sticky-top app-navbar">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+                <span class="brand-icon"><i class="fas fa-envelope-open-text"></i></span>
+                <span>Mail<strong>Sense</strong></span>
+            </a>
+            <div class="d-flex align-items-center gap-1 ms-auto">
+                <a class="nav-link d-none d-md-inline px-3" href="#analisar">Analisar</a>
+                <a class="nav-link d-none d-md-inline px-3" href="#caixa-de-entrada">Caixa de entrada</a>
+                <a class="nav-link d-none d-md-inline px-3" href="#historico">Histórico</a>
+                <a class="nav-link d-none d-md-inline px-3" href="#como-funciona">Como funciona</a>
+                <button class="btn btn-icon" id="themeToggle" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="container text-center">
+            <span class="hero-tag"><i class="fas fa-brain me-2"></i>Processamento de Linguagem Natural</span>
+            <h1 class="hero-title">Classificação inteligente de emails</h1>
+            <p class="hero-subtitle">
+                Identifique automaticamente se um email exige ação (<strong>produtivo</strong>)
+                ou não (<strong>improdutivo</strong>) e receba uma sugestão de resposta em segundos.
+            </p>
+            <div class="stats-row">
+                <div class="stat">
+                    <span class="stat-value" id="statTotal">0</span>
+                    <span class="stat-label">analisados</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value text-productive" id="statProductive">0</span>
+                    <span class="stat-label">produtivos</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value text-unproductive" id="statUnproductive">0</span>
+                    <span class="stat-label">improdutivos</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container pb-5">
+        <section class="row g-4" id="analisar">
+            <!-- Entrada -->
+            <div class="col-lg-7">
+                <div class="panel h-100">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fas fa-pen-to-square"></i>Email para análise</h2>
+                        <div class="segmented" role="tablist">
+                            <button class="segmented-btn active" id="tabText" data-mode="text" role="tab" aria-selected="true" type="button">
+                                <i class="fas fa-align-left me-1"></i>Texto
+                            </button>
+                            <button class="segmented-btn" id="tabFile" data-mode="file" role="tab" aria-selected="false" type="button">
+                                <i class="fas fa-file-arrow-up me-1"></i>Arquivo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+                        <div id="textPane">
+                            <label for="emailText" class="visually-hidden">Texto do email</label>
+                            <textarea class="form-control email-input" id="emailText" rows="9" maxlength="20000"
+                                      placeholder="Cole aqui o conteúdo do email…"></textarea>
+                            <div class="d-flex justify-content-between align-items-center mt-2 small text-body-secondary">
+                                <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> para analisar</span>
+                                <span id="charCount">0 / 20000</span>
+                            </div>
+
+                            <div class="examples mt-3">
+                                <span class="examples-label">Experimente um exemplo:</span>
+                                <div class="d-flex flex-wrap gap-2 mt-2" id="examples"></div>
+                            </div>
+                        </div>
+
+                        <div id="filePane" class="d-none">
+                            <div class="upload-area" id="dropZone" tabindex="0" role="button"
+                                 aria-label="Selecionar arquivo de email">
+                                <i class="fas fa-cloud-arrow-up upload-icon"></i>
+                                <p class="fw-semibold mb-1">Arraste e solte o arquivo aqui</p>
+                                <p class="small text-body-secondary mb-0">ou clique para selecionar · .txt ou .pdf · até 5 MB</p>
+                                <input type="file" id="fileInput" class="d-none" accept=".txt,.pdf">
+                            </div>
+                            <div class="file-chip d-none" id="fileChip">
+                                <i class="fas fa-file-lines file-chip-icon" id="fileChipIcon"></i>
+                                <div class="flex-grow-1 text-truncate">
+                                    <div class="fw-semibold text-truncate" id="fileChipName"></div>
+                                    <div class="small text-body-secondary" id="fileChipSize"></div>
+                                </div>
+                                <button class="btn btn-icon btn-sm" id="removeFileBtn" type="button" aria-label="Remover arquivo">
+                                    <i class="fas fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary btn-analyze w-100 mt-4" id="analyzeBtn" type="button">
+                            <span class="btn-label"><i class="fas fa-wand-magic-sparkles me-2"></i>Analisar email</span>
+                            <span class="btn-loading d-none">
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Analisando…
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resultado -->
+            <div class="col-lg-5">
+                <div class="panel h-100" id="resultPanel" aria-live="polite">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fas fa-chart-simple"></i>Resultado</h2>
+                    </div>
+
+                    <div class="panel-body" id="resultEmpty">
+                        <div class="empty-state">
+                            <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+                            <p class="fw-semibold mb-1">Nenhuma análise ainda</p>
+                            <p class="small text-body-secondary mb-0">
+                                Cole um email ou escolha um exemplo e clique em <strong>Analisar email</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body d-none" id="resultContent">
+                        <div class="category-card" id="categoryCard">
+                            <div class="category-icon" id="categoryIcon"><i class="fas fa-briefcase"></i></div>
+                            <div>
+                                <div class="small text-body-secondary">Categoria</div>
+                                <div class="category-name" id="categoryName">Produtivo</div>
+                                <div class="small" id="categoryHint"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="fw-semibold">Confiança</span>
+                                <span id="confidenceValue">0%</span>
+                            </div>
+                            <div class="progress confidence-bar" role="progressbar" aria-label="Confiança da classificação">
+                                <div class="progress-bar" id="confidenceBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="meta-row mt-3">
+                            <span class="meta" id="methodBadge" title="Método utilizado na classificação"></span>
+                            <span class="meta" id="timeBadge" title="Tempo de processamento no servidor"></span>
+                        </div>
+
+                        <div class="mt-4" id="keywordsBlock">
+                            <div class="fw-semibold small mb-2">
+                                Termos que mais influenciaram
+                                <i class="fas fa-circle-info text-body-secondary ms-1"
+                                   title="Palavras do email com maior peso para a categoria escolhida pelo modelo"></i>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2" id="keywords"></div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="fw-semibold small mb-2" for="suggestedResponse">
+                                Resposta sugerida <span class="text-body-secondary fw-normal">(editável)</span>
+                            </label>
+                            <textarea class="form-control response-box" id="suggestedResponse" rows="5"></textarea>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button class="btn btn-soft flex-fill" id="copyResponseBtn" type="button">
+                                <i class="fas fa-copy me-1"></i>Copiar
+                            </button>
+                            <button class="btn btn-soft flex-fill" id="saveResultBtn" type="button">
+                                <i class="fas fa-download me-1"></i>Baixar .txt
+                            </button>
+                            <button class="btn btn-soft flex-fill" id="newAnalysisBtn" type="button">
+                                <i class="fas fa-rotate-left me-1"></i>Nova análise
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Caixa de entrada (Gmail) -->
+        <section class="mt-5" id="caixa-de-entrada">
+            <div class="section-heading">
+                <h2><i class="fas fa-envelopes-bulk me-2"></i>Caixa de entrada</h2>
+                <span class="account-chip d-none" id="inboxAccount"></span>
+            </div>
+
+            <!-- Desconectado -->
+            <div class="panel" id="inboxConnect">
+                <div class="panel-body connect-card">
+                    <div class="connect-icon"><i class="fab fa-google"></i></div>
+                    <div class="flex-grow-1">
+                        <h3 class="h5 fw-bold mb-1">Analise seus emails automaticamente</h3>
+                        <p class="text-body-secondary mb-0" id="connectText">
+                            Conecte sua conta Gmail e todos os emails recebidos serão classificados e
+                            terão uma resposta sugerida. O acesso é <strong>somente leitura</strong>:
+                            nada é apagado, movido ou enviado.
+                        </p>
+                        <p class="small text-unproductive mt-2 mb-0 d-none" id="notConfiguredHint">
+                            <i class="fas fa-triangle-exclamation me-1"></i>Integração ainda não configurada:
+                            falta o arquivo <code>credentials.json</code> (veja <code>docs/GMAIL.md</code>).
+                        </p>
+                    </div>
+                    <div class="d-flex flex-column gap-2 connect-actions">
+                        <a class="btn btn-primary" id="connectGmailBtn" href="/gmail/login">
+                            <i class="fab fa-google me-2"></i>Conectar com Google
+                        </a>
+                        <button class="btn btn-soft" id="demoInboxBtn" type="button">
+                            <i class="fas fa-flask me-2"></i>Ver demonstração
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conectado / demonstração -->
+            <div class="panel d-none" id="inboxPanel">
+                <div class="panel-header inbox-toolbar">
+                    <div class="segmented" role="tablist" id="inboxFilter">
+                        <button class="segmented-btn active" data-filter="all" type="button">
+                            Todos <span class="count" id="countAll">0</span>
+                        </button>
+                        <button class="segmented-btn" data-filter="Produtivo" type="button">
+                            Produtivos <span class="count" id="countProductive">0</span>
+                        </button>
+                        <button class="segmented-btn" data-filter="Improdutivo" type="button">
+                            Improdutivos <span class="count" id="countUnproductive">0</span>
+                        </button>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2" id="inboxLiveControls">
+                        <select class="form-select form-select-sm w-auto" id="inboxSource" aria-label="Quais emails buscar">
+                            <option value="primary">Principal</option>
+                            <option value="unread">Não lidos</option>
+                            <option value="all">Toda a caixa</option>
+                        </select>
+                        <select class="form-select form-select-sm w-auto" id="inboxMax" aria-label="Quantidade de emails">
+                            <option value="10">10 emails</option>
+                            <option value="20" selected>20 emails</option>
+                            <option value="50">50 emails</option>
+                        </select>
+                        <div class="form-check form-switch mb-0 ms-1" id="autoRefreshWrap" title="Busca novos emails a cada minuto">
+                            <input class="form-check-input" type="checkbox" role="switch" id="autoRefresh" checked>
+                            <label class="form-check-label small" for="autoRefresh">Auto</label>
+                        </div>
+                        </div>
+                        <button class="btn btn-icon" id="refreshInboxBtn" type="button" title="Atualizar" aria-label="Atualizar">
+                            <i class="fas fa-rotate"></i>
+                        </button>
+                        <button class="btn btn-icon" id="disconnectBtn" type="button" title="Desconectar" aria-label="Desconectar">
+                            <i class="fas fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="inbox-list" id="inboxList" aria-live="polite"></div>
+                <div class="inbox-footer small text-body-secondary" id="inboxFooter"></div>
+            </div>
+        </section>
+
+        <!-- Histórico -->
+        <section class="mt-5" id="historico">
+            <div class="section-heading">
+                <h2><i class="fas fa-clock-rotate-left me-2"></i>Histórico recente</h2>
+                <button class="btn btn-link btn-sm text-body-secondary d-none" id="clearHistoryBtn" type="button">
+                    <i class="fas fa-trash-can me-1"></i>Limpar histórico
+                </button>
+            </div>
+            <div id="historyContainer" class="history-grid"></div>
+        </section>
+
+        <!-- Como funciona -->
+        <section class="mt-5" id="como-funciona">
+            <div class="section-heading">
+                <h2><i class="fas fa-diagram-project me-2"></i>Como funciona</h2>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="step">
+                        <span class="step-number">1</span>
+                        <i class="fas fa-inbox step-icon"></i>
+                        <h3>Entrada</h3>
+                        <p>O texto é colado ou extraído de um arquivo <code>.txt</code> / <code>.pdf</code>.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="step">
+                        <span class="step-number">2</span>
+                        <i class="fas fa-filter step-icon"></i>
+                        <h3>Pré-processamento</h3>
+                        <p>Normalização, remoção de <em>stopwords</em> e <em>stemming</em> para o português (NLTK).</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="step">
+                        <span class="step-number">3</span>
+                        <i class="fas fa-brain step-icon"></i>
+                        <h3>Classificação</h3>
+                        <p>Vetorização TF-IDF e Regressão Logística (scikit-learn) estimam a categoria e a confiança.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="step">
+                        <span class="step-number">4</span>
+                        <i class="fas fa-reply step-icon"></i>
+                        <h3>Resposta</h3>
+                        <p>Uma resposta é sugerida de acordo com a categoria e o assunto identificado.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+            <span>Desenvolvido por <strong>Mateus de Lima Ribeiro</strong> &middot; &copy; <span id="year"></span></span>
+            <span class="small">Python · Flask · scikit-learn · NLTK · Bootstrap</span>
+        </div>
+    </footer>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="appToast" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastBody"></div>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Fechar"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
