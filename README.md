@@ -16,8 +16,9 @@ Aplicação web que classifica emails em **Produtivo** (exige uma ação ou resp
 6. [Geração de respostas](#geração-de-respostas)
 7. [API](#api)
 8. [Testes](#testes)
-9. [Estrutura de pastas](#estrutura-de-pastas)
-10. [Limitações e trabalhos futuros](#limitações-e-trabalhos-futuros)
+9. [Avaliação do modelo](#avaliação-do-modelo)
+10. [Estrutura de pastas](#estrutura-de-pastas)
+11. [Limitações e trabalhos futuros](#limitações-e-trabalhos-futuros)
 
 ---
 
@@ -183,17 +184,36 @@ Retorna `{"status": "ok"}` — útil para verificar se o servidor está no ar.
 pytest
 ```
 
-24 testes cobrem:
+27 testes cobrem:
 
 - a classificação de exemplos de cada categoria, o fallback por palavras-chave, a explicação dos termos e a escolha de resposta;
+- a acurácia mínima de 80% do modelo em validação cruzada;
 - a API: texto, arquivo `.TXT` em Latin-1, extensão inválida, entrada vazia e arquivo acima do limite;
-- a integração com o Gmail, com a API do Google simulada: leitura de emails em texto e HTML, login sem credenciais, acesso sem login, demonstração e cache.
+- a integração com o Gmail, com a API do Google simulada: leitura de emails em texto e HTML, login sem credenciais, acesso sem login, desconexão com revogação do token, demonstração e cache.
+
+## Avaliação do modelo
+
+```bash
+python avaliar_modelo.py
+```
+
+Executa a validação cruzada estratificada (5 partições × 10 repetições, semente 42) sobre a base de treino e imprime as métricas, a matriz de confusão e os tempos de treino e de classificação. Resultado atual:
+
+| Métrica | Média | Desvio padrão |
+|---|---|---|
+| Acurácia | 0,855 | 0,085 |
+| Precisão | 0,839 | 0,103 |
+| Revocação | 0,897 | 0,115 |
+| F1 | 0,860 | 0,084 |
+
+Os parâmetros podem ser alterados: `python avaliar_modelo.py --folds 10 --repeticoes 5 --semente 0`.
 
 ## Estrutura de pastas
 
 ```
 email-classifier-main/
 ├── app.py                      # Ponto de entrada
+├── avaliar_modelo.py           # Validação cruzada e métricas do modelo
 ├── config.py                   # Configurações (limites, extensões, chave)
 ├── requirements.txt
 ├── pytest.ini
@@ -227,6 +247,6 @@ email-classifier-main/
 - **Base de treino pequena (60 exemplos):** o modelo generaliza bem para os casos comuns, mas pode errar em emails ambíguos e às vezes destaca termos genéricos (ex.: "podem", "desde"). Ampliar a base é a melhoria de maior impacto.
 - **PDFs escaneados** (imagem) não têm texto extraível; seria necessário OCR (ex.: Tesseract).
 - **Respostas por template:** poderiam ser geradas por um modelo de linguagem (LLM) para ficarem personalizadas.
-- **Avaliação formal:** separar dados de teste e medir acurácia, precisão, recall e F1, com validação cruzada.
+- **Comparação de modelos:** avaliar Naive Bayes, SVM e modelos baseados em *transformers* (ex.: BERTimbau) com o mesmo `avaliar_modelo.py`.
 - **Gmail em tempo real:** trocar a consulta periódica por notificações *push* (Pub/Sub) e permitir responder ou aplicar marcadores direto no Gmail.
 - **Retroalimentação:** permitir que o usuário corrija a classificação e usar as correções para re-treinar o modelo.

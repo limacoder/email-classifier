@@ -52,6 +52,11 @@ Este documento registra a revisão feita no código original do projeto: os prob
 - 7 testes novos, com a API do Google simulada.
 - Passo a passo de configuração em [GMAIL.md](GMAIL.md).
 
+## 4.1. Avaliação reproduzível
+
+- Script `avaliar_modelo.py` com a validação cruzada estratificada (5 × 10, semente 42) usada nos resultados da documentação: métricas, matriz de confusão e tempos.
+- Testes do requisito de acurácia média mínima de 80% e da desconexão do Gmail com revogação do token, totalizando **27 testes**.
+
 ## 5. Interface
 
 - Novo visual (identidade "MailSense"), com tema claro/escuro e layout responsivo.

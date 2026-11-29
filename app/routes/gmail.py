@@ -1,4 +1,3 @@
-"""Integração com o Gmail: login OAuth 2.0 e análise automática da caixa de entrada."""
 import importlib.util
 import json
 import os
@@ -17,10 +16,7 @@ DEMO_INBOX_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data
 MAX_MESSAGES = 50
 CACHE_LIMIT = 2000
 
-# Tokens ficam apenas na memória do servidor; o cookie do navegador guarda só
-# um identificador aleatório. Reiniciar o servidor exige conectar novamente.
 _tokens = {}
-# Emails já analisados: (conta, id) -> resultado. Evita baixar o mesmo email de novo.
 _analysis_cache = {}
 
 
@@ -33,7 +29,6 @@ def is_configured():
 
 
 def _allow_http_on_localhost():
-    # O OAuth exige HTTPS; a exceção só é aberta para desenvolvimento local.
     if request.host.split(':')[0] in ('localhost', '127.0.0.1'):
         os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
 
@@ -110,7 +105,6 @@ def login():
     except ValueError:
         current_app.logger.exception('credentials.json inválido')
         return _back_to_inbox('invalid_credentials')
-    # prompt=consent garante o refresh token, que mantém o acesso sem novo login
     authorization_url, state = flow.authorization_url(access_type='offline', prompt='consent')
     session['oauth_state'] = state
     session['oauth_code_verifier'] = flow.code_verifier
@@ -198,7 +192,6 @@ def messages():
 
 @bp.route('/demo')
 def demo():
-    """Caixa de entrada fictícia para demonstrar o recurso sem uma conta Google."""
     with open(DEMO_INBOX_PATH, encoding='utf-8') as f:
         samples = json.load(f)
 

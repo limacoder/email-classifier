@@ -35,7 +35,6 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Navbar ---------- */
 .app-navbar {
     background: color-mix(in srgb, var(--surface) 85%, transparent);
     backdrop-filter: blur(10px);
@@ -88,7 +87,6 @@ body {
     height: 32px;
 }
 
-/* ---------- Hero ---------- */
 .hero {
     padding: 4rem 0 3rem;
     background:
@@ -159,7 +157,6 @@ body {
 .text-productive { color: var(--productive); }
 .text-unproductive { color: var(--unproductive); }
 
-/* ---------- Painéis ---------- */
 .panel {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -267,7 +264,6 @@ kbd {
     background: var(--brand-soft);
 }
 
-/* ---------- Upload ---------- */
 .upload-area {
     border: 2px dashed var(--border);
     border-radius: var(--radius);
@@ -308,7 +304,6 @@ kbd {
     color: var(--brand);
 }
 
-/* ---------- Botões ---------- */
 .btn-primary {
     --bs-btn-bg: var(--brand);
     --bs-btn-border-color: var(--brand);
@@ -347,7 +342,6 @@ kbd {
     background: var(--brand-soft);
 }
 
-/* ---------- Resultado ---------- */
 .empty-state {
     height: 100%;
     min-height: 260px;
@@ -457,7 +451,6 @@ kbd {
     resize: vertical;
 }
 
-/* ---------- Seções ---------- */
 .section-heading {
     display: flex;
     align-items: center;
@@ -557,7 +550,6 @@ kbd {
     color: var(--bs-secondary-color);
 }
 
-/* ---------- Rodapé e toast ---------- */
 .app-footer {
     padding: 1.5rem 0;
     border-top: 1px solid var(--border);
@@ -604,7 +596,6 @@ kbd {
     }
 }
 
-/* ---------- Caixa de entrada ---------- */
 .account-chip {
     display: inline-flex;
     align-items: center;

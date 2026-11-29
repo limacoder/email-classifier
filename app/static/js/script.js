@@ -50,8 +50,6 @@ let selectedFile = null;
 let currentResult = null;
 let history = loadHistory();
 
-/* ---------- Utilidades ---------- */
-
 function showToast(message, type = 'success') {
     const toastEl = $('appToast');
     toastEl.classList.remove('toast-success', 'toast-error');
@@ -74,7 +72,6 @@ async function copyText(text) {
     try {
         await navigator.clipboard.writeText(text);
     } catch {
-        // navigator.clipboard só existe em HTTPS/localhost; fallback para outros casos
         const helper = document.createElement('textarea');
         helper.value = text;
         helper.style.position = 'fixed';
@@ -86,8 +83,6 @@ async function copyText(text) {
     }
 }
 
-/* ---------- Tema ---------- */
-
 function applyThemeIcon() {
     const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
     $('themeToggle').innerHTML = `<i class="fas ${dark ? 'fa-sun' : 'fa-moon'}"></i>`;
@@ -96,11 +91,9 @@ function applyThemeIcon() {
 $('themeToggle').addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-bs-theme', next);
-    try { localStorage.setItem('theme', next); } catch { /* ignorado */ }
+    try { localStorage.setItem('theme', next); } catch {}
     applyThemeIcon();
 });
-
-/* ---------- Modo de entrada (texto / arquivo) ---------- */
 
 function setMode(newMode) {
     mode = newMode;
@@ -144,8 +137,6 @@ function renderExamples() {
     });
 }
 
-/* ---------- Arquivo ---------- */
-
 dropZone.addEventListener('click', () => fileInput.click());
 dropZone.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -175,7 +166,6 @@ fileInput.addEventListener('change', () => {
 $('removeFileBtn').addEventListener('click', clearFile);
 
 function selectFile(file) {
-    // Valida pela extensão: o MIME type de .txt costuma vir vazio em alguns sistemas
     if (!ALLOWED_EXTENSIONS.includes(getExtension(file.name))) {
         showToast('Formato não suportado. Envie um arquivo .txt ou .pdf.', 'error');
         clearFile();
@@ -201,8 +191,6 @@ function clearFile() {
     fileChip.classList.add('d-none');
     dropZone.classList.remove('d-none');
 }
-
-/* ---------- Análise ---------- */
 
 function setLoading(loading) {
     analyzeBtn.disabled = loading;
@@ -272,7 +260,6 @@ function renderResult(result) {
     $('methodBadge').innerHTML = result.method === 'ml'
         ? '<i class="fas fa-brain"></i>Modelo de Machine Learning'
         : '<i class="fas fa-key"></i>Heurística de palavras-chave';
-    // Emails da caixa de entrada não têm tempo de processamento individual
     const hasTime = typeof result.processing_ms === 'number';
     $('timeBadge').classList.toggle('d-none', !hasTime);
     if (hasTime) $('timeBadge').innerHTML = `<i class="fas fa-bolt"></i>${result.processing_ms} ms`;
@@ -290,7 +277,6 @@ function renderResult(result) {
 
     resultEmpty.classList.add('d-none');
     resultContent.classList.remove('d-none');
-    // Reinicia a animação de entrada
     resultContent.style.animation = 'none';
     void resultContent.offsetWidth;
     resultContent.style.animation = '';
@@ -346,8 +332,6 @@ $('newAnalysisBtn').addEventListener('click', () => {
 
 analyzeBtn.addEventListener('click', analyzeEmail);
 
-/* ---------- Histórico (salvo no navegador) ---------- */
-
 function loadHistory() {
     try {
         const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
@@ -358,7 +342,7 @@ function loadHistory() {
 }
 
 function saveHistory() {
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* ignorado */ }
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {}
 }
 
 function addToHistory(result) {
@@ -383,7 +367,6 @@ function renderHistory() {
         return;
     }
 
-    // Construído com textContent (e não innerHTML) para não executar HTML vindo do email
     historyContainer.replaceChildren(...history.map((item) => {
         const card = document.createElement('button');
         card.type = 'button';
@@ -423,8 +406,6 @@ clearHistoryBtn.addEventListener('click', () => {
     showToast('Histórico apagado.');
 });
 
-/* ---------- Caixa de entrada (Gmail) ---------- */
-
 const AUTO_REFRESH_MS = 60 * 1000;
 const GMAIL_ERRORS = {
     not_configured: 'A integração com o Gmail ainda não foi configurada (falta o credentials.json). Veja docs/GMAIL.md.',
@@ -449,7 +430,6 @@ const inbox = {
 function showInboxPanel(show) {
     $('inboxConnect').classList.toggle('d-none', show);
     $('inboxPanel').classList.toggle('d-none', !show);
-    // Filtros do Gmail e atualização automática não se aplicam à demonstração
     $('inboxLiveControls').classList.toggle('d-none', inbox.demo);
 }
 
@@ -482,7 +462,6 @@ async function initInbox() {
             return;
         }
     } catch {
-        // Servidor indisponível: mantém o cartão de conexão
     }
     $('notConfiguredHint').classList.toggle('d-none', inbox.configured);
 }
@@ -552,7 +531,6 @@ function renderInbox(highlight = new Set()) {
         return;
     }
 
-    // Conteúdo dos emails inserido com textContent (vem de terceiros)
     $('inboxList').replaceChildren(...visible.map((message) => {
         const item = document.createElement('button');
         item.type = 'button';
@@ -616,7 +594,7 @@ function scheduleAutoRefresh() {
 async function disconnectInbox({ remote = true } = {}) {
     clearTimeout(inbox.timer);
     if (remote && !inbox.demo) {
-        try { await fetch('/gmail/logout', { method: 'POST' }); } catch { /* ignorado */ }
+        try { await fetch('/gmail/logout', { method: 'POST' }); } catch {}
         showToast('Conta desconectada.');
     }
     Object.assign(inbox, { demo: false, messages: [], knownIds: new Set(), selectedId: null });
@@ -656,8 +634,6 @@ $('refreshInboxBtn').addEventListener('click', () => loadInbox());
 $('autoRefresh').addEventListener('change', scheduleAutoRefresh);
 $('disconnectBtn').addEventListener('click', () => disconnectInbox());
 
-/* ---------- Inicialização ---------- */
-
 $('year').textContent = new Date().getFullYear();
 applyThemeIcon();
 renderExamples();
@@ -668,17 +644,13 @@ initInbox();
 
 const params = new URLSearchParams(window.location.search);
 
-// Erro devolvido pelo login com o Google (/?gmail_error=...)
 if (params.has('gmail_error')) {
     showToast(GMAIL_ERRORS[params.get('gmail_error')] || 'Erro na conexão com o Gmail.', 'error');
     params.delete('gmail_error');
     const query = params.toString();
-    // window.history: "history" neste arquivo é o histórico de análises
     window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
 }
 
-// Permite abrir a página já com um texto: /?text=...
-// (URLSearchParams já decodifica o valor; decodificar de novo quebrava com "%")
 const prefillText = params.get('text');
 if (prefillText) {
     emailText.value = prefillText.slice(0, emailText.maxLength);

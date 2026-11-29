@@ -1,14 +1,11 @@
-"""Leitura da caixa de entrada do Gmail (somente leitura) pela Gmail API."""
 import base64
 import html
 import re
 from datetime import datetime, timezone
 from email.utils import parseaddr
 
-# Permissão mínima: apenas leitura. O sistema nunca altera, apaga ou envia emails.
 SCOPES = ['https://www.googleapis.com/auth/gmail.readonly']
 
-# Filtros oferecidos na interface -> consulta de busca do Gmail
 QUERIES = {
     'primary': 'category:primary',
     'unread': 'is:unread',
@@ -33,7 +30,6 @@ def list_inbox_ids(service, max_results=20, query=None):
 
 
 def fetch_messages(service, ids):
-    """Busca vários emails em uma única requisição HTTP (batch)."""
     if not ids:
         return []
 
@@ -66,7 +62,6 @@ def html_to_text(raw):
 
 
 def extract_body(payload):
-    """Texto do email; prefere a parte text/plain e ignora anexos."""
     plain, html_parts = [], []
 
     def walk(part):

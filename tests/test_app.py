@@ -21,8 +21,6 @@ def trained_classifier():
     return classifier
 
 
-# --- Classificador -----------------------------------------------------------
-
 @pytest.mark.parametrize('text', [
     'O sistema está com erro e não consigo acessar minha conta, preciso de suporte.',
     'Qual o status do chamado que abri na semana passada?',
@@ -69,13 +67,19 @@ def test_explicacao_retorna_palavras_do_texto(trained_classifier):
     assert any(word in 'Estou com um problema no sistema'.lower() for word in result.keywords)
 
 
+def test_validacao_cruzada_atinge_acuracia_minima():
+    from avaliar_modelo import carregar_base, validacao_cruzada
+    textos, rotulos = carregar_base()
+    por_particao, matriz = validacao_cruzada(textos, rotulos, folds=5, repeticoes=10, semente=42)
+    assert sum(por_particao['Acurácia']) / len(por_particao['Acurácia']) >= 0.80
+    assert matriz.sum() == 10 * len(textos)
+
+
 def test_resposta_de_acordo_com_o_assunto():
     assert 'financeira' in generate_response('Minha fatura veio errada', True)
     assert 'técnica' in generate_response('Deu erro no sistema', True)
     assert 'festas' in generate_response('Feliz Natal!', False)
 
-
-# --- API ---------------------------------------------------------------------
 
 def test_pagina_inicial(client):
     response = client.get('/')
@@ -120,8 +124,6 @@ def test_arquivo_grande_retorna_json(client):
     assert response.status_code == 413
     assert 'error' in response.get_json()
 
-
-# --- Integração com o Gmail ----------------------------------------------------
 
 import base64
 
@@ -190,6 +192,20 @@ def test_gmail_login_sem_credenciais_redireciona(client, tmp_path):
     assert 'gmail_error=not_configured' in response.headers['Location']
 
 
+def test_gmail_logout_revoga_token_e_desconecta(client, monkeypatch):
+    revogados = []
+    monkeypatch.setattr('requests.post', lambda url, params, timeout: revogados.append(params['token']))
+    gmail_routes._tokens['sessao-teste'] = '{"token": "abc123"}'
+    with client.session_transaction() as sess:
+        sess['gmail_sid'] = 'sessao-teste'
+        sess['gmail_email'] = 'maria@exemplo.com'
+
+    assert client.post('/gmail/logout').get_json() == {'connected': False}
+    assert revogados == ['abc123']
+    assert 'sessao-teste' not in gmail_routes._tokens
+    assert client.get('/gmail/status').get_json()['connected'] is False
+
+
 def test_gmail_messages_exige_login(client):
     assert client.get('/gmail/messages').status_code == 401
 
@@ -224,4 +240,4 @@ def test_gmail_messages_classifica_e_usa_cache(client, monkeypatch):
     assert 'financeira' in data['messages'][0]['response']
 
     client.get('/gmail/messages?max=10')
-    assert fetched == ['a', 'b']  # a segunda chamada não baixou os emails de novo
+    assert fetched == ['a', 'b']

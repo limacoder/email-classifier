@@ -15,7 +15,6 @@ def extract_text_from_file(file):
 
     if extension == 'txt':
         raw = file.read()
-        # Arquivos salvos no Bloco de Notas antigo costumam vir em Latin-1
         for encoding in ('utf-8-sig', 'cp1252', 'latin-1'):
             try:
                 return raw.decode(encoding)

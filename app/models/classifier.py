@@ -1,15 +1,3 @@
-"""Classificação de emails em Produtivo / Improdutivo e geração de respostas.
-
-Pipeline de NLP:
-    1. Normalização (minúsculas, remoção de números e pontuação)
-    2. Remoção de stopwords em português (NLTK)
-    3. Stemming com o SnowballStemmer para português
-    4. Vetorização TF-IDF (unigramas e bigramas)
-    5. Regressão Logística treinada com a base em app/data/training_emails.json
-
-Se o texto não tiver nenhum termo conhecido pelo modelo, a classificação
-recorre a uma heurística de palavras-chave.
-"""
 import json
 import os
 import re
@@ -26,7 +14,6 @@ TRAINING_DATA_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)), 'data', 'training_emails.json'
 )
 
-# Usada apenas se não for possível baixar as stopwords do NLTK (ex.: sem internet)
 FALLBACK_STOPWORDS = {
     'a', 'ao', 'aos', 'as', 'com', 'como', 'da', 'das', 'de', 'do', 'dos', 'e',
     'é', 'em', 'entre', 'era', 'essa', 'esse', 'esta', 'este', 'eu', 'foi',
@@ -61,7 +48,7 @@ def strip_accents(text):
 class ClassificationResult:
     is_productive: bool
     confidence: float
-    method: str  # 'ml' ou 'keywords'
+    method: str
     keywords: list = field(default_factory=list)
 
     @property
@@ -85,14 +72,11 @@ class EmailClassifier:
     def __init__(self):
         self.stopwords = _load_stopwords()
         self.stemmer = SnowballStemmer('portuguese')
-        # As stopwords são removidas em preprocess_text, antes do stemming,
-        # por isso o vetorizador não recebe a lista.
         self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
         self.model = LogisticRegression(C=10, class_weight='balanced', max_iter=1000)
         self.is_trained = False
 
     def _tokenize(self, text):
-        """Retorna pares (radical, palavra original) já sem stopwords."""
         text = re.sub(r'[^a-záàâãéèêíïóôõöúüçñ\s]', ' ', text.lower())
         return [
             (self.stemmer.stem(word), word)
@@ -123,7 +107,6 @@ class EmailClassifier:
         tokens = self._tokenize(text)
         X = self.vectorizer.transform([' '.join(stem for stem, _ in tokens)])
 
-        # Nenhum termo do texto existe no vocabulário: o modelo só "chutaria"
         if X.nnz == 0:
             return self._keyword_based_prediction(text)
 
@@ -139,7 +122,6 @@ class EmailClassifier:
         )
 
     def _explain(self, X, tokens, predicted_class, top_n=5):
-        """Termos do email que mais pesaram a favor da classe prevista."""
         stem_to_word = {}
         for stem, word in tokens:
             stem_to_word.setdefault(stem, word)
@@ -170,13 +152,9 @@ class EmailClassifier:
 
         total = len(productive) + len(unproductive)
         if total == 0:
-            # Sem evidências: na dúvida o email é tratado como produtivo,
-            # para não deixar uma possível demanda sem resposta.
             return ClassificationResult(True, 0.5, 'keywords', [])
 
         is_productive = len(productive) >= len(unproductive)
-        # Proporção de evidências da classe vencedora, suavizada (Laplace)
-        # para que uma única palavra não resulte em 100% de confiança.
         winning = len(productive) if is_productive else len(unproductive)
         confidence = (winning + 1) / (total + 2)
 
@@ -199,9 +177,6 @@ def classify_email(text):
     return classifier.predict(text)
 
 
-# Respostas por assunto: (palavras-chave sem acento, resposta).
-# Vence o assunto com mais termos encontrados no email; em caso de empate,
-# o que aparece primeiro na lista.
 PRODUCTIVE_RESPONSES = [
     (('erro', 'problema', 'falha', 'nao consigo', 'defeito', 'lentidao', 'parou', 'senha', 'acesso'),
      'Olá! Obrigado por relatar o problema. Nossa equipe técnica já está analisando o caso '
@@ -257,7 +232,6 @@ def generate_response(text, is_productive):
 
 
 def analyze(text):
-    """Classifica o texto e monta a resposta, no formato devolvido pela API."""
     result = classify_email(text)
     return {
         'category': result.category,
