@@ -41,7 +41,6 @@ Thumbs.db
 
 *.log
 
-# Credenciais do Google — nunca versionar
 credentials.json
 client_secret*.json
 token.json
